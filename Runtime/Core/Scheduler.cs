@@ -26,6 +26,7 @@ namespace Unitween
         private int _depth;
         private int _holes;
 
+        private static ulong _lastRegistration;
         internal static int Count { get; private set; }
 
         private Scheduler(PlayerLoopTiming? timing) => _timing = timing;
@@ -47,8 +48,9 @@ namespace Unitween
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static void Register(Motion motion)
         {
-            var clock = Clocks[0];
-            if (!clock._registered) clock.EnsureDriver();
+            var clock = Clocks[(int)motion.Update];
+            if (!clock._registered && clock._timing.HasValue) clock.EnsureDriver();
+            motion.Registration = ++_lastRegistration;
             clock.Add(motion);
         }
 
@@ -63,6 +65,8 @@ namespace Unitween
         internal static void Schedule(Motion motion, TweenUpdate update)
         {
             if ((uint)update >= (uint)Clocks.Length) throw new ArgumentOutOfRangeException(nameof(update));
+            motion.Update = update;
+            if (motion.Clock == null) return;
             var clock = Clocks[(int)update];
             if (clock == motion.Clock) return;
             if (!clock._registered && clock._timing.HasValue) clock.EnsureDriver();
@@ -162,7 +166,8 @@ namespace Unitween
         internal static int StopAll(object target, bool complete)
         {
             int count = 0;
-            ulong last = Motion.LastId;
+            // Обработчик может запустить ранее созданный корень на других часах.
+            ulong last = _lastRegistration;
             foreach (var clock in Clocks) count += clock.Stop(target, complete, last);
             return count;
         }
@@ -177,7 +182,7 @@ namespace Unitween
                 for (int i = 0; i < end; i++)
                 {
                     var item = _items[i];
-                    if (item == null || item.Id > last || target != null && !ReferenceEquals(target, item.Target)) continue;
+                    if (item == null || item.Registration > last || target != null && !ReferenceEquals(target, item.Target)) continue;
                     count++;
                     item.Kill(complete);
                 }

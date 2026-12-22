@@ -1,14 +1,14 @@
 {
   "name": "com.codomaster.unitween",
   "displayName": "Unitween",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Runtime tweening for Unity built on UniTask. Compose timelines, animate moving targets, and control playback with cancellable awaits.",
   "unity": "6000.0",
   "category": "Animation",
   "license": "MIT",
-  "documentationUrl": "https://github.com/KurbanismailovZaur/Unitween/blob/v1.0.0/README.md#documentation",
-  "changelogUrl": "https://github.com/KurbanismailovZaur/Unitween/blob/v1.0.0/CHANGELOG.md",
-  "licensesUrl": "https://github.com/KurbanismailovZaur/Unitween/blob/v1.0.0/LICENSE.md",
+  "documentationUrl": "https://github.com/KurbanismailovZaur/Unitween/blob/v2.0.0/README.md#documentation",
+  "changelogUrl": "https://github.com/KurbanismailovZaur/Unitween/blob/v2.0.0/CHANGELOG.md",
+  "licensesUrl": "https://github.com/KurbanismailovZaur/Unitween/blob/v2.0.0/LICENSE.md",
   "repository": {
     "type": "git",
     "url": "https://github.com/KurbanismailovZaur/Unitween.git"

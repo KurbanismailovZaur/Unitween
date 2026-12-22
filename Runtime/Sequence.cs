@@ -22,7 +22,7 @@ namespace Unitween
         private TimelineMotion Edit()
         {
             if (Playback.Root is not TimelineMotion node || node.Busy ||
-                node.Started && (node.Playing || node.Elapsed != 0f))
+                node.Playing || node.Elapsed != 0f)
                 throw new InvalidOperationException("Edit before playback or pause and seek to zero first.");
             return node;
         }
@@ -84,7 +84,6 @@ namespace Unitween
         public void Complete(bool invokeCallbacks = false) => Playback.Complete(invokeCallbacks);
         public void Kill(bool complete = false) => Playback.Kill(complete);
         public void Dispose() => Kill();
-        public UniTask PlayAsync(CancellationToken cancellationToken = default) => Playback.PlayAsync(cancellationToken);
         public UniTask WaitAsync(CancellationToken cancellationToken = default) => Playback.WaitAsync(cancellationToken);
         public UniTask WaitAsync(CancelMode mode, CancellationToken cancellationToken = default) =>
             Playback.WaitAsync(mode, cancellationToken);

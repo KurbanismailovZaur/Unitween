@@ -37,12 +37,11 @@ namespace Unitween
         internal void Insert(float at, Tween tween)
         {
             var node = tween.Root;
-            if (node == null || node == this || node.Started || node.Busy || node.Waiters != null ||
+            if (node == null || node == this || node.Clock != null || node.Started || node.PrimeEnd || node.Busy || node.Waiters != null ||
                 node.Loops < 0 || !ReferenceEquals(node.Link, null))
-                throw new InvalidOperationException("Insert a new finite tween only once. Link and await the root.");
+                throw new InvalidOperationException("Insert a finite, unplayed tween only once. Link and await the root.");
 
             Add(at, node.Duration, node, null);
-            node.Clock.Remove(node);
             node.Parent = this;
         }
 

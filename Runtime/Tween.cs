@@ -43,7 +43,8 @@ namespace Unitween
         internal Motion Configure()
         {
             var node = Root ?? throw new InvalidOperationException("Expected a live, independent tween.");
-            if (node.Busy || node.Started) throw new InvalidOperationException("Configure the tween before it starts.");
+            if (node.Busy || node.Started || node.Playing || node.Elapsed != 0f)
+                throw new InvalidOperationException("Configure the tween before it starts.");
             return node;
         }
 
@@ -65,8 +66,8 @@ namespace Unitween
 
         public Tween SetEase(AnimationCurve curve) => SetEase(curve.Evaluate);
 
-        /// <summary>Заменяет начальное значение и по умолчанию сразу применяет его.</summary>
-        public Tween From<T>(T from, bool applyImmediately = true)
+        /// <summary>Начальное значение. Только явный applyImmediately записывает его при настройке.</summary>
+        public Tween From<T>(T from, bool applyImmediately = false)
         {
             if (Configure() is not ValueMotion<T> node) throw new InvalidOperationException("Wrong start value type.");
             node.LiveStart = null;
@@ -89,6 +90,8 @@ namespace Unitween
                 throw new ArgumentOutOfRangeException(nameof(count));
             if (mode == LoopMode.Incremental && node is TimelineMotion)
                 throw new ArgumentException("Incremental loops require a value tween.", nameof(mode));
+            if (node.PrimeEnd && count == -1)
+                throw new InvalidOperationException("An infinite tween has no end.");
             node.Loops = count;
             node.LoopMode = mode;
             return this;
@@ -143,9 +146,18 @@ namespace Unitween
 
         public Tween Pause() { if (Root is { } node) node.Playing = false; return this; }
 
+        /// <summary>Запускает или возобновляет корень. Повторный вызов не дублирует регистрацию.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Tween Play()
         {
-            if (Root is { Ended: false } node) node.Playing = true;
+            var node = Root;
+            if (node == null || node.Ended || node.Playing) return this;
+            if (node.PrimeEnd && float.IsInfinity(node.Duration))
+                throw new InvalidOperationException("Backwards playback requires a finite duration.");
+            if (node.Clock == null) Scheduler.Register(node);
+            node.Playing = true;
+            if (node.PrimeEnd && (ReferenceEquals(node.Link, null) || node.CanTick()))
+                node.PrimeBackwards();
             return this;
         }
 
@@ -153,13 +165,22 @@ namespace Unitween
         {
             if (Root is { } node)
             {
-                node.Backward = !node.Backward;
-                node.Ended = false;
-                node.Playing = true;
+                if (!node.Started && node.Elapsed == 0f && !node.Busy)
+                {
+                    bool playing = node.Playing;
+                    node.Restart(!node.Backward);
+                    if (playing) Play();
+                }
+                else
+                {
+                    node.Backward = !node.Backward;
+                    node.Ended = false;
+                }
             }
             return this;
         }
 
+        /// <summary>Подготовить повтор. Для запуска вызовите Play().</summary>
         public Tween Restart(bool backwards = false) { Root?.Restart(backwards); return this; }
         public Tween Seek(float seconds, bool invokeCallbacks = false) { Root?.Seek(seconds, invokeCallbacks); return this; }
         public void Complete(bool invokeCallbacks = false) => Root?.Complete(invokeCallbacks);
@@ -167,7 +188,6 @@ namespace Unitween
         public void Kill(bool complete = false) => Root?.Kill(complete);
         public void Dispose() => Kill();
 
-        public UniTask PlayAsync(CancellationToken cancellationToken = default) => Play().WaitAsync(cancellationToken);
         public UniTask WaitAsync(CancellationToken cancellationToken = default) => WaitAsync(CancelMode.Kill, cancellationToken);
 
         /// <summary>При Kill ожидающий получает отмену. У каждого наблюдателя отдельный UniTask.</summary>

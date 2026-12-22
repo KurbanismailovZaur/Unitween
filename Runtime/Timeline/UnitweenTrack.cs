@@ -9,6 +9,8 @@ namespace Unitween.Timeline
     [TrackClipType(typeof(UnitweenClip))]
     public sealed class UnitweenTrack : TrackAsset
     {
+        protected override void OnCreateClip(TimelineClip clip) => clip.duration = 1.0;
+
         public override Playable CreateTrackMixer(PlayableGraph graph, GameObject go, int inputCount) =>
             ScriptPlayable<UnitweenMixer>.Create(graph, inputCount);
 

@@ -10,8 +10,10 @@ namespace Unitween
     internal abstract partial class Motion
     {
         internal static ulong LastId;
-        internal ulong Id;
+        internal ulong Id, Registration;
         internal Scheduler Clock;
+        internal TweenUpdate Update;
+        internal bool PrimeEnd;
         internal int Index;
         internal Motion Next;
         internal TimelineMotion Parent;
@@ -48,9 +50,10 @@ namespace Unitween
             Ease = Ease.OutQuad;
             Overshoot = 1.70158f;
             LoopMode = LoopMode.Restart;
-            AutoKill = Playing = true;
+            AutoKill = true;
+            Playing = PrimeEnd = false;
+            Update = TweenUpdate.Update;
             Unscaled = Ended = Backward = Started = Busy = _kill = _complete = _markers = false;
-            Scheduler.Register(this);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -58,6 +61,12 @@ namespace Unitween
         {
             if (!ReferenceEquals(Link, null) && !CanTick()) return;
             if (!Playing || (seconds == 0f && Length != 0f) || Speed == 0f) return;
+            if (PrimeEnd)
+            {
+                ulong run = Id;
+                PrimeBackwards();
+                if (Id != run || !Playing || Ended) return;
+            }
             float time = Elapsed + (Backward ? -seconds : seconds) * Speed;
             // Между границами обычному твину достаточно одного вычисления, без повторного обхода фаз.
             if (Started && Loops == 1 && Delay == 0 && time > 0 && time < Length)
@@ -77,7 +86,14 @@ namespace Unitween
             Advance(finish ? (Backward ? 0f : duration) : time, true, finish);
         }
 
-        private bool CanTick()
+        internal void PrimeBackwards()
+        {
+            ulong run = Id;
+            Seek(Duration, false);
+            if (Id == run && !Ended) Started = false;
+        }
+
+        internal bool CanTick()
         {
             if (!Link) { Kill(false); return false; }
             if (LinkMode == LinkMode.KillOnDestroy || Link.activeInHierarchy) return true;
@@ -89,7 +105,7 @@ namespace Unitween
         {
             CheckSeconds(time, nameof(time));
             if (Busy) throw new InvalidOperationException("Cannot seek from inside the same tween.");
-            Ended = false;
+            PrimeEnd = Ended = false;
             Advance(Mathf.Min(time, Duration), markers, false);
         }
 
@@ -98,17 +114,13 @@ namespace Unitween
             if (Busy) throw new InvalidOperationException("Cannot restart inside a setter.");
             if (backwards && Loops < 0) throw new InvalidOperationException("An infinite tween has no end.");
             ulong run = Id;
-            if (Started) Seek(0f, false);
+            if (Started || Elapsed != 0f) Seek(0f, false);
             if (Id != run) return;
             Started = Ended = false;
             Backward = backwards;
-            Playing = true;
+            Playing = false;
             Elapsed = 0f;
-            if (backwards)
-            {
-                Seek(Duration, false);
-                if (Id == run) Started = false;
-            }
+            PrimeEnd = backwards;
         }
 
         internal void Complete(bool markers)

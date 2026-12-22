@@ -26,10 +26,11 @@ namespace Unitween.Samples
 
             await Tween.Sequence()
                 .Append(flight)
-                .Append(transform.PunchScale(Vector3.one * .25f, .35f, 4))
+                .Append(transform.DoPunchLocalScale(Vector3.one * .25f, .35f, 4))
                 .AppendInterval(.3f)
-                .Append(transform.MoveTo(origin, _seconds).SetEase(Ease.InOutCubic))
+                .Append(transform.DoPosition(origin, _seconds).SetEase(Ease.InOutCubic))
                 .SetLink(_destination.gameObject)
+                .Play()
                 .WaitAsync(cancellationToken);
         }
     }

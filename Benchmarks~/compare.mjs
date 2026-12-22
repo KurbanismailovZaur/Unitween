@@ -64,8 +64,8 @@ for (const phase of [...phases, 'total']) {
 }
 if (process.env.MARKDOWN) {
     console.log('# Benchmark results\n');
-    console.log('Unitween 1.0.0 and DOTween 1.3.045 on Unity 6000.7.0f1. Windows x64, Mono, AMD Ryzen Threadripper 3990X. See the [method and workloads](../README.md).\n');
-    console.log('Each time cell gives **Unitween / DOTween** in milliseconds. There are ' + (25 * cpuFiles) + ' CPU samples per cell. Values are medians, except for the update p95 column. Each update sample averages 64 ticks. Total is the median of the individual sums of creation, first tick, all 64 updates and completion. Kill belongs to a separate trial. A ratio above 1 means Unitween took less time.\n');
+    console.log('Unitween 2.0.0 and DOTween 1.3.045 on Unity 6000.7.0f1. Windows x64, Mono, AMD Ryzen Threadripper 3990X. See the [method and workloads](../README.md).\n');
+    console.log('Each time cell gives **Unitween / DOTween** in milliseconds. There are ' + (25 * cpuFiles) + ' CPU samples per cell. Values are medians, except for the update p95 column. Each update sample averages 64 ticks. Create includes Unitween Play(). Total is the median of the individual sums of creation, first tick, all 64 updates and completion. Kill belongs to a separate trial. A ratio above 1 means Unitween took less time.\n');
     for (const mode of modes) {
         console.log('## ' + mode + '\n');
         console.log('| Workload | Create | First tick | Update | Update p95 | Finish | Kill | Total | Total ratio |');

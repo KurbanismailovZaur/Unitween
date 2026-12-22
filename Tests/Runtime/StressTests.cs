@@ -25,7 +25,7 @@ namespace Unitween.Tests
             for (int pass = 0; pass < 100; pass++)
             {
                 for (int i = 0; i < 1000; i++)
-                    Tween.Float(0, 1, .2f, _ => { }).SetUpdate(TweenUpdate.Manual).OnComplete(onFinish);
+                    Tween.Float(0, 1, .2f, _ => { }).SetUpdate(TweenUpdate.Manual).OnComplete(onFinish).Play();
 
                 Tween.ManualUpdate(.1f);
                 Tween.ManualUpdate(.1f);
@@ -41,9 +41,9 @@ namespace Unitween.Tests
             var bad = Tween.Float(0, 1, 1, _ =>
             {
                 if (++calls == 2) throw new InvalidOperationException();
-            }).SetUpdate(TweenUpdate.Manual);
+            }).SetUpdate(TweenUpdate.Manual).Play();
             var pending = bad.WaitAsync();
-            var other = Tween.Delay(1).SetUpdate(TweenUpdate.Manual);
+            var other = Tween.Delay(1).SetUpdate(TweenUpdate.Manual).Play();
             Tween.ManualUpdate(.1f);
             Tween.ManualUpdate(.1f);
             Assert.Throws<InvalidOperationException>(() => pending.GetAwaiter().GetResult());
@@ -64,7 +64,7 @@ namespace Unitween.Tests
                 value = v;
                 if (v > .1f && v < .9f) self.Complete();
                 setting = false;
-            }).SetEase(Ease.Linear).SetUpdate(TweenUpdate.Manual);
+            }).SetEase(Ease.Linear).SetUpdate(TweenUpdate.Manual).Play();
             Tween.ManualUpdate(.05f);
             Tween.ManualUpdate(.2f);
             Assert.That(self.IsAlive, Is.False);
@@ -75,12 +75,12 @@ namespace Unitween.Tests
         public void ContinuationMayImmediatelyReuseReturnedSlot()
         {
             Tween next = default;
-            var first = Tween.Delay(.25f).SetUpdate(TweenUpdate.Manual);
+            var first = Tween.Delay(.25f).SetUpdate(TweenUpdate.Manual).Play();
             var wait = first.WaitAsync();
             wait.GetAwaiter().OnCompleted(() =>
             {
                 wait.GetAwaiter().GetResult();
-                next = Tween.Delay(.25f).SetUpdate(TweenUpdate.Manual);
+                next = Tween.Delay(.25f).SetUpdate(TweenUpdate.Manual).Play();
             });
 
             Tween.ManualUpdate(.5f);
@@ -94,21 +94,21 @@ namespace Unitween.Tests
         [Test]
         public void ThrowingContinuationCannotCorruptPoolOrBlockOtherObservers()
         {
-            var first = Tween.Delay(.1f).SetUpdate(TweenUpdate.Manual);
+            var first = Tween.Delay(.1f).SetUpdate(TweenUpdate.Manual).Play();
             var other = first.WaitAsync();
             var throwing = first.WaitAsync();
             Tween next = default;
             throwing.GetAwaiter().OnCompleted(() =>
             {
                 throwing.GetAwaiter().GetResult();
-                next = Tween.Delay(1);
+                next = Tween.Delay(1).Play();
                 throw new InvalidOperationException("observer failed");
             });
             LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("InvalidOperationException: observer failed"));
             Tween.ManualUpdate(1);
             Assert.That(other.Status, Is.EqualTo(UniTaskStatus.Succeeded));
             other.GetAwaiter().GetResult();
-            var later = Tween.Delay(1);
+            var later = Tween.Delay(1).Play();
             Assert.That(next.IsPlaying && later.IsPlaying, Is.True);
             Assert.That(Tween.ActiveCount, Is.EqualTo(2));
         }
@@ -117,14 +117,14 @@ namespace Unitween.Tests
         public void WaiterRetainsTokenAndRejectsStaleOrPrematureReads()
         {
             using var source = new CancellationTokenSource();
-            var owner = Tween.Delay(1);
+            var owner = Tween.Delay(1).Play();
             var wait = owner.WaitAsync(source.Token);
             Assert.Throws<InvalidOperationException>(() => wait.GetAwaiter().GetResult());
             source.Cancel();
             Assert.That(wait.Status, Is.EqualTo(UniTaskStatus.Canceled));
             var error = Assert.Throws<OperationCanceledException>(() => wait.GetAwaiter().GetResult());
             Assert.That(error.CancellationToken, Is.EqualTo(source.Token));
-            var next = Tween.Delay(2);
+            var next = Tween.Delay(2).Play();
             var current = next.WaitForStopAsync();
             Assert.Throws<InvalidOperationException>(() => wait.GetAwaiter().GetResult());
             Assert.That(current.Status, Is.EqualTo(UniTaskStatus.Pending));
@@ -137,9 +137,9 @@ namespace Unitween.Tests
         {
             object key = new();
             Tween replacement = default;
-            for (int i = 0; i < 300; i++) Tween.Delay(2).SetTarget(key);
+            for (int i = 0; i < 300; i++) Tween.Delay(2).SetTarget(key).Play();
             Tween.Delay(1).SetTarget(key).OnKill(() => replacement = Tween.Delay(1)
-                .SetUpdate(TweenUpdate.Manual).SetTarget(key));
+                .SetUpdate(TweenUpdate.Manual).SetTarget(key).Play()).Play();
             Assert.That(Tween.Kill(key), Is.EqualTo(301));
             Assert.That(replacement.IsAlive, Is.True);
             Assert.That(Tween.ActiveCount, Is.EqualTo(1));
@@ -153,7 +153,7 @@ namespace Unitween.Tests
             var parent = Tween.Sequence().Append(nested).SetUpdate(TweenUpdate.Manual).SetAutoKill(false);
             for (int i = 0; i < 50; i++)
             {
-                parent.Restart();
+                parent.Restart().Play();
                 Tween.ManualUpdate(.2f);
                 Assert.That(parent.IsComplete, Is.True);
             }
@@ -171,7 +171,7 @@ namespace Unitween.Tests
         public IEnumerator WorkerTokenReturnsControlToMainThread() => UniTask.ToCoroutine(async () =>
         {
             using var source = new CancellationTokenSource();
-            var tween = Tween.Delay(5).Pause();
+            var tween = Tween.Delay(5).Play().Pause();
             var pending = tween.WaitAsync(source.Token);
             int thread = Thread.CurrentThread.ManagedThreadId;
             await UniTask.RunOnThreadPool(source.Cancel);

@@ -1,0 +1,28 @@
+{
+  "name": "Unitween.UI.Tests",
+  "rootNamespace": "Unitween.Tests",
+  "references": [
+    "Unitween",
+    "Unitween.UI",
+    "UnityEngine.UI",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "UNITWEEN_UGUI"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.ugui",
+      "expression": "1.0.0",
+      "define": "UNITWEEN_UGUI"
+    }
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ]
+}

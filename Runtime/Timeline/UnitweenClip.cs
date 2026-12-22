@@ -22,7 +22,8 @@ namespace Unitween.Timeline
         public bool yoyo;
 
         public ClipCaps clipCaps => ClipCaps.Blending;
-        public override double duration => 1.0;
+        // Длина задаётся на дорожке. У кривой нет конца исходного медиа, после которого нужен HOLD.
+        public override double duration => double.PositiveInfinity;
 
         public override Playable CreatePlayable(PlayableGraph graph, GameObject owner)
         {

@@ -280,8 +280,8 @@ public sealed class UnitweenBenchmark
                 tween = _work switch
                 {
                     Work.Virtual => UT.Float(0, 1, 1, b.Write),
-                    Work.Move or Work.EasedMove => Unitween.UnityTweens.MoveTo(b.Transform, Vector3.one, 1f),
-                    Work.Fade or Work.Panel => Unitween.UnityTweens.FadeTo(b.Group, 1f, 1f),
+                    Work.Move or Work.EasedMove => Unitween.UnityTweens.DoPosition(b.Transform, Vector3.one, 1f),
+                    Work.Fade or Work.Panel => Unitween.UnityTweens.DoAlpha(b.Group, 1f, 1f),
                     _ => UT.To(b.Read, b.Write, 1f, 1f)
                 };
                 tween.SetEase(_work == Work.EasedMove ? UE.OutQuad : _work == Work.Panel ? UE.InOutSine : UE.Linear);
@@ -289,6 +289,7 @@ public sealed class UnitweenBenchmark
 
             tween.SetUpdate(UUpdate.Manual);
             if (_work == Work.Linked) tween.SetLink(b.Transform.gameObject);
+            tween.Play();
             if (_work == Work.Await) _tasks[i] = Resume(tween.WaitForStopAsync());
             if (_work == Work.Cancellable) _tasks[i] = Resume(tween.WaitForStopAsync(_lifetime.Token));
             _ut[i] = tween;

@@ -67,6 +67,23 @@ namespace Unitween.Tests
         }
 
         [Test]
+        public void StretchingAClipScalesTheWholeCurveWithoutAHoldRegion()
+        {
+            var clip = _track.CreateClip<UnitweenClip>();
+            var asset = (UnitweenClip)clip.asset;
+            Assert.That(clip.duration, Is.EqualTo(1d));
+            Assert.IsTrue(double.IsPositiveInfinity(asset.duration));
+            clip.duration = 4;
+            asset.channel = TweenChannel.LocalPosition;
+            asset.to = Vector3.right * 8;
+            asset.ease = Ease.Linear;
+            Seek(3);
+            Assert.That(_obj.transform.localPosition.x, Is.EqualTo(6).Within(.001f));
+            Seek(.5);
+            Assert.That(_obj.transform.localPosition.x, Is.EqualTo(1).Within(.001f));
+        }
+
+        [Test]
         public void AlphaRotationAndScaleCanOverlap()
         {
             Add(TweenChannel.CanvasAlpha, Vector3.zero);

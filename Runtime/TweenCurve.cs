@@ -22,7 +22,7 @@ namespace Unitween
 
         public T Evaluate(float normalizedTime) => _interpolate(From, To, Easing.Evaluate(Ease, normalizedTime));
 
-        public Tween Play(float duration, Action<T> apply) =>
+        public Tween Create(float duration, Action<T> apply) =>
             Tween.Value(From, To, duration, apply, _interpolate).SetEase(Ease);
     }
 

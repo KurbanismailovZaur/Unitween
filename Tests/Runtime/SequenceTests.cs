@@ -22,8 +22,38 @@ namespace Unitween.Tests
         [TearDown]
         public void TearDown()
         {
+            _sequence.Kill();
             Tween.KillAll();
             Assert.That(Tween.ActiveCount, Is.Zero);
+        }
+
+        [Test]
+        public void LockEditsFromPlayThroughDelayUntilPausedAtZero()
+        {
+            _sequence.AppendInterval(1f).SetDelay(.5f).Play();
+            Assert.Throws<InvalidOperationException>(() => _sequence.AppendInterval(.1f));
+            Tween.ManualUpdate(.25f);
+            Assert.Throws<InvalidOperationException>(() => _sequence.AppendCallback(() => { }));
+            _sequence.Pause();
+            Assert.Throws<InvalidOperationException>(() => _sequence.AppendInterval(.1f));
+            _sequence.Seek(0f).AppendInterval(.5f);
+            Assert.That(_sequence.Duration, Is.EqualTo(2f));
+        }
+
+        [Test]
+        public void ReverseStartLocksEditsAndRestartRestoresThePoseBeforeTheFirstTick()
+        {
+            _sequence.Append(X(2)).Reverse().Play();
+            Assert.That(_x, Is.EqualTo(2f));
+            Assert.Throws<InvalidOperationException>(() => _sequence.AppendInterval(.1f));
+            _sequence.Pause();
+            Assert.Throws<InvalidOperationException>(() => _sequence.AppendCallback(() => { }));
+            _sequence.Restart().AppendInterval(.5f);
+            Assert.That(_x, Is.Zero);
+            Assert.IsFalse(_sequence.IsPlaying);
+            _sequence.Play();
+            Tween.ManualUpdate(.5f);
+            Assert.That(_x, Is.EqualTo(1f));
         }
 
         [Test]
@@ -32,6 +62,7 @@ namespace Unitween.Tests
             _sequence.Append(X(2)).Join(Tween.Float(0, 4, 2, v => _y = v).SetEase(Ease.Linear))
                 .Insert(.75f, Tween.Delay(.125f)).AppendInterval(.5f);
             Assert.That(_sequence.Duration, Is.EqualTo(2.5f));
+            _sequence.Play();
             Assert.That(Tween.ActiveCount, Is.EqualTo(1));
             Tween.ManualUpdate(.5f);
             Assert.That(_x, Is.EqualTo(1));
@@ -49,8 +80,9 @@ namespace Unitween.Tests
             try
             {
                 var t = obj.transform;
-                _sequence.Append(t.MoveXTo(1, 1).SetEase(Ease.Linear))
-                    .Append(t.MoveXTo(2, 1).SetEase(Ease.Linear));
+                _sequence.Append(t.DoPositionX(1, 1).SetEase(Ease.Linear))
+                    .Append(t.DoPositionX(2, 1).SetEase(Ease.Linear));
+                _sequence.Play();
                 Tween.ManualUpdate(1.5f);
                 Assert.That(t.position.x, Is.EqualTo(1.5f));
                 _sequence.Seek(.5f);
@@ -68,6 +100,7 @@ namespace Unitween.Tests
             var sub = Tween.Sequence().AppendCallback(() => order.Add(1))
                 .Append(X(5)).AppendCallback(() => order.Add(2));
             _sequence.AppendInterval(.2f).Append(sub).Append(X(10)).AppendCallback(() => order.Add(3));
+            _sequence.Play();
             Tween.ManualUpdate(4);
             CollectionAssert.AreEqual(new[] { 1, 2, 3 }, order);
             Assert.That(_x, Is.EqualTo(10));
@@ -104,6 +137,7 @@ namespace Unitween.Tests
         {
             _sequence.AppendCallback(() => _sequence.Kill())
                 .AppendCallback(() => Assert.Fail("This marker was canceled.")).Append(X(10));
+            _sequence.Play();
             Tween.ManualUpdate(.5f);
             Assert.That(_sequence.IsAlive, Is.False);
             Assert.That(_x, Is.Zero);
@@ -135,7 +169,8 @@ namespace Unitween.Tests
             Assert.Throws<InvalidOperationException>(() => _sequence.Join(_sequence));
             var infinite = X(2).SetLoops(-1);
             Assert.Throws<InvalidOperationException>(() => _sequence.Append(infinite));
-            Assert.That(Tween.ActiveCount, Is.EqualTo(2));
+            Assert.That(Tween.ActiveCount, Is.Zero);
+            infinite.Kill();
         }
 
         [Test]
@@ -143,6 +178,7 @@ namespace Unitween.Tests
         {
             int markers = 0;
             _sequence.Append(X(1)).InsertCallback(.5f, () => markers++).SetLoops(3);
+            _sequence.Play();
             Tween.ManualUpdate(2.75f);
             Assert.That(markers, Is.EqualTo(3));
             Assert.That(_x, Is.EqualTo(.75f));
@@ -154,6 +190,7 @@ namespace Unitween.Tests
         public void MarkerCanSetStartForTheNextClip()
         {
             _sequence.AppendCallback(() => _x = 2).Append(X(4));
+            _sequence.Play();
             Tween.ManualUpdate(.25f);
             Assert.That(_x, Is.EqualTo(2.5f));
         }
@@ -162,6 +199,7 @@ namespace Unitween.Tests
         public void RestartCycleDoesNotLeaveUpcomingValueOnSameProperty()
         {
             _sequence.Append(X(2)).Append(X(4)).SetLoops(2);
+            _sequence.Play();
             Tween.ManualUpdate(2.25f);
             Assert.That(_x, Is.EqualTo(.5f));
         }
@@ -171,6 +209,7 @@ namespace Unitween.Tests
         {
             float observed = 0;
             _sequence.Append(X(10)).InsertCallback(.4f, () => observed = _x);
+            _sequence.Play();
             Tween.ManualUpdate(.9f);
             Assert.That(observed, Is.EqualTo(4).Within(.0001f));
             Assert.That(_x, Is.EqualTo(9).Within(.0001f));
@@ -179,7 +218,7 @@ namespace Unitween.Tests
         [Test]
         public void FreshBackwardStartCapturesAllConnectedLegs()
         {
-            _sequence.Append(X(2)).Append(X(4)).Restart(true);
+            _sequence.Append(X(2)).Append(X(4)).Restart(true).Play();
             Assert.That(_x, Is.EqualTo(4));
             Tween.ManualUpdate(.25f);
             Assert.That(_x, Is.EqualTo(3.5f));
@@ -207,6 +246,7 @@ namespace Unitween.Tests
         {
             int markers = 0;
             _sequence.AppendCallback(() => markers++).AppendInterval(.5f).Append(X(1, .5f)).SetLoops(2);
+            _sequence.Play();
             if (split) Tween.ManualUpdate(1);
             Tween.ManualUpdate(split ? .25f : 1.25f);
             Assert.That(markers, Is.EqualTo(2));
@@ -219,6 +259,7 @@ namespace Unitween.Tests
         {
             int markers = 0;
             _sequence.AppendInterval(1).AppendCallback(() => markers++).SetLoops(2, LoopMode.Yoyo);
+            _sequence.Play();
             if (split) Tween.ManualUpdate(1);
             Tween.ManualUpdate(split ? .25f : 1.25f);
             Assert.That(markers, Is.EqualTo(1));
@@ -230,6 +271,7 @@ namespace Unitween.Tests
             var motion = X(1);
             _sequence.Append(motion).SetLoops(-1);
             Assert.Throws<InvalidOperationException>(() => _sequence.Remove(motion));
+            _sequence.Play();
             Tween.ManualUpdate(.5f);
             Assert.That(_x, Is.EqualTo(.5f));
         }
@@ -290,6 +332,7 @@ namespace Unitween.Tests
             _sequence.Append(X(1).OnComplete(() => markers++))
                 .InsertCallback(.1f, () => _sequence.Complete())
                 .InsertCallback(.2f, () => markers++);
+            _sequence.Play();
             Tween.ManualUpdate(.5f);
             Assert.That(markers, Is.Zero);
             Assert.That(_x, Is.EqualTo(1));
@@ -317,7 +360,7 @@ namespace Unitween.Tests
             _sequence.Restart().Complete(true);
             Assert.That(roots, Is.EqualTo(2));
             Assert.That(children, Is.EqualTo(2));
-            _sequence.Restart(true);
+            _sequence.Restart(true).Play();
             Tween.ManualUpdate(.5f);
             Assert.That(roots, Is.EqualTo(3));
         }
@@ -334,6 +377,7 @@ namespace Unitween.Tests
             if (markersFirst) _sequence.Append(nested).Join(value);
             else _sequence.Append(value).Join(nested);
             if (backwards) _sequence.Restart(true);
+            _sequence.Play();
             Tween.ManualUpdate(1);
             Assert.That(seen, Is.EqualTo(5));
         }
@@ -342,6 +386,7 @@ namespace Unitween.Tests
         public void CallbackAtJoinRunsBeforeTheFollowingCapture()
         {
             _sequence.Append(Tween.Delay(.5f, () => _x = 2)).Append(X(4));
+            _sequence.Play();
             Tween.ManualUpdate(1);
             Assert.That(_x, Is.EqualTo(3));
         }
@@ -351,7 +396,7 @@ namespace Unitween.Tests
         {
             int starts = 0;
             var value = X(1, .2f).SetDelay(.3f).OnStart(() => starts++).SetUpdate(TweenUpdate.Manual);
-            value.Restart(true);
+            value.Restart(true).Play();
             Assert.That(_x, Is.EqualTo(1));
             Tween.ManualUpdate(.5f);
             Assert.That(starts, Is.EqualTo(1));
@@ -441,6 +486,7 @@ namespace Unitween.Tests
             }
             if (seed % 2 != 0) root.Insert(0, X(3, 3));
             if (backwards) root.Restart(true);
+            root.Play();
             if (split)
                 for (int i = 0; i < 93; i++) Tween.ManualUpdate(.03125f);
             Tween.ManualUpdate(3f);
@@ -452,6 +498,7 @@ namespace Unitween.Tests
         public void ZeroDurationCompletionPrecedesFirstCapture()
         {
             _sequence.Append(Tween.Delay(0, () => _x = 2)).Append(X(4));
+            _sequence.Play();
             Tween.ManualUpdate(.5f);
             Assert.That(_x, Is.EqualTo(3));
         }
@@ -469,6 +516,7 @@ namespace Unitween.Tests
         {
             int count = 0;
             _sequence.AppendCallback(() => count++);
+            _sequence.Play();
             Tween.ManualUpdate(.1f);
             Assert.That(count, Is.EqualTo(1));
             Assert.That(_sequence.IsAlive, Is.False);
