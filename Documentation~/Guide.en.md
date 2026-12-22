@@ -455,3 +455,34 @@ Debug.Assert(Mathf.Approximately(value, 10f));
 ```
 
 Run this in a separate test scene. `ManualUpdate` advances every root using that clock. `Tween.ActiveCount` includes paused and reusable roots. A nested child does not have a separate slot on the clock.
+
+## Performance
+
+### 6.1 Comparison with DOTween
+
+How much time does a group of tweens take from a game frame? We tested Unitween 1.0.0 against DOTween 1.3.045 in a standalone Windows x64 Mono player built with Unity 6000.7.0f1 on an AMD Ryzen Threadripper 3990X. The main profile uses DOTween Safe Mode with recycling disabled. Unitween pools its nodes.
+
+#### Reading the results
+
+The first number is Unitween and the second is DOTween. The first five measurements are median times per steady update. The last measures a single cancellation broadcast, including the code resumed after `await`.
+
+- **Move 2,048 Transforms** — 0.1597 / 0.1963 ms (1.23×).
+- **Fade 2,048 CanvasGroups** — 0.1426 / 0.1888 ms (1.32×).
+- **256 chains of eight values** — 0.0212 / 0.0437 ms (2.06×).
+- **256 groups of eight simultaneous values** — 0.0583 / 0.1594 ms (2.73×).
+- **2,048 linked tweens** — 0.0630 / 0.2253 ms (3.58×).
+- **Cancel 2,048 active waits together** — 0.4971 / 0.7991 ms (1.61×).
+
+Steady updates were 1.20–3.58× faster across the eleven workloads in this profile. Unitween also took less time at the median in each of the 55 comparisons covering creation, first tick, steady update, completion and kill. Both systems recorded zero main-thread GC.Alloc events during steady updates after warm-up.
+
+#### Where DOTween was faster
+
+With DOTween recycling enabled, creating a batch of cached float tweens, sequences or simple awaited tweens took less time in DOTween. This matters for short effects created in bursts. When we included creation, first tick, 64 updates and completion, Unitween took less total time in all 33 workload and profile combinations.
+
+#### Method and limitations
+
+Each comparison used three distinct player runs, 25 samples per run and four warm-up rounds. Execution order alternated. Each update sample averages 64 steps of 1/128 s. Each run checked the values and active tween count. We built the players through Unity CLI and recompiled the two benchmark assemblies using the Unity Player response files. DOTween used the same DLL in every run.
+
+CPU timings exclude rendering and scene setup. A separate Development player counted GC.Alloc events in five samples. The counts measure frequency. They cannot tell you the number of bytes allocated. Token registration, cancellation wrappers and capturing lambdas can allocate. With UniTask 2.5.11, suppressing a cancellation can skip the source's `GetResult` and leave that observer for GC. Repeat the test on your target device before setting a mobile budget.
+
+[Full tables and raw CSVs](https://github.com/KurbanismailovZaur/Unitween/tree/v1.0.0/Benchmarks~/Results) · [Test code and reproduction steps](https://github.com/KurbanismailovZaur/Unitween/tree/v1.0.0/Benchmarks~)

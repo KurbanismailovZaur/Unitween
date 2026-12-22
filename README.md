@@ -61,6 +61,24 @@ Tested with Timeline 6.7.0 on Unity 6000.7.0f1 and with Sequences 2.1.3 plus Tim
 
 The top row shows an anchored position clip. The bottom row uses the same timing in code with a joined rotation and color tween. Each column shows a Unity frame at 0.125, 0.5 or 0.875 seconds.
 
+## Measured performance
+
+[Workloads and reproduction steps](https://github.com/KurbanismailovZaur/Unitween/tree/v1.0.0/Benchmarks~) · [All tables and CSVs](https://github.com/KurbanismailovZaur/Unitween/tree/v1.0.0/Benchmarks~/Results)
+
+Unity 6000.7.0f1, Windows x64 Mono player, Threadripper 3990X. The main profile uses DOTween 1.3.045 with Safe Mode enabled and recycling disabled. Each row is the median of 75 samples across three player runs.
+
+| Operation | Unitween 1.0.0 | DOTween 1.3.045 |
+| --- | ---: | ---: |
+| Update 2,048 Transform positions | 0.1597 ms | 0.1963 ms |
+| Update 2,048 CanvasGroup fades | 0.1426 ms | 0.1888 ms |
+| Update 256 chains of 8 values | 0.0212 ms | 0.0437 ms |
+| Update 256 parallel groups of 8 values | 0.0583 ms | 0.1594 ms |
+| Cancel 2,048 waits via a shared token | 0.4971 ms | 0.7991 ms |
+
+Steady update times were **1.20–3.58× faster** across eleven workloads in this profile. Both engines recorded zero main-thread GC.Alloc events during warmed steady updates. Token registration, cancellation wrappers and capturing lambdas can allocate.
+
+With recycling enabled, DOTween created cached numeric tweens, sequences and simple awaited tweens faster. Unitween had a lower median total for creation, first tick, 64 updates and completion in all 33 workload/profile combinations. Check your own device for mobile performance.
+
 ## Tests
 
 Add `com.codomaster.unitween` to the project's `testables` in `Packages/manifest.json`. Run the `Unitween.Tests` filter in Play Mode and, with Timeline installed, in Edit Mode. The tests own the global Unitween clocks. Run them in a dedicated test project.
