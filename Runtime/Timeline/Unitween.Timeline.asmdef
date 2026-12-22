@@ -1,0 +1,21 @@
+{
+  "name": "Unitween.Timeline",
+  "rootNamespace": "Unitween.Timeline",
+  "references": [
+    "UniTask",
+    "Unitween",
+    "Unity.Timeline"
+  ],
+  "includePlatforms": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "UNITWEEN_TIMELINE"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.timeline",
+      "expression": "1.8.0",
+      "define": "UNITWEEN_TIMELINE"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Unitween",
+  "rootNamespace": "Unitween",
+  "references": [
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "autoReferenced": true,
+  "defineConstraints": []
+}

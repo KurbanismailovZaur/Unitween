@@ -1,0 +1,31 @@
+{
+  "name": "Unitween.Timeline.Tests",
+  "rootNamespace": "Unitween.Timeline.Tests",
+  "references": [
+    "UniTask",
+    "Unitween",
+    "Unitween.Timeline",
+    "Unity.Timeline",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "UNITWEEN_TIMELINE"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.timeline",
+      "expression": "1.8.0",
+      "define": "UNITWEEN_TIMELINE"
+    }
+  ]
+}

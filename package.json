@@ -1,0 +1,43 @@
+{
+  "name": "com.codomaster.unitween",
+  "displayName": "Unitween",
+  "version": "1.0.0",
+  "description": "Runtime tweening for Unity built on UniTask. Compose timelines, animate moving targets, and control playback with cancellable awaits.",
+  "unity": "6000.0",
+  "category": "Animation",
+  "license": "MIT",
+  "documentationUrl": "https://github.com/KurbanismailovZaur/Unitween/blob/v1.0.0/README.md#documentation",
+  "changelogUrl": "https://github.com/KurbanismailovZaur/Unitween/blob/v1.0.0/CHANGELOG.md",
+  "licensesUrl": "https://github.com/KurbanismailovZaur/Unitween/blob/v1.0.0/LICENSE.md",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KurbanismailovZaur/Unitween.git"
+  },
+  "keywords": [
+    "tweening",
+    "animation",
+    "unitask",
+    "timeline",
+    "sequences",
+    "ui"
+  ],
+  "author": {
+    "name": "Codomaster",
+    "email": "codomaster.me@gmail.com",
+    "url": "https://codomaster.tilda.ws/"
+  },
+  "dependencies": {
+    "com.cysharp.unitask": "2.5.11",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.physics2d": "1.0.0",
+    "com.unity.modules.ui": "1.0.0"
+  },
+  "samples": [
+    {
+      "displayName": "Quick Start",
+      "description": "Fly to a moving target, wait and return with UniTask.",
+      "path": "Samples~/QuickStart"
+    }
+  ]
+}

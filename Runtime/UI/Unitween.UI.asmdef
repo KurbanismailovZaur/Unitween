@@ -1,0 +1,21 @@
+{
+  "name": "Unitween.UI",
+  "rootNamespace": "Unitween.UI",
+  "references": [
+    "UniTask",
+    "Unitween",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "UNITWEEN_UGUI"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.ugui",
+      "expression": "1.0.0",
+      "define": "UNITWEEN_UGUI"
+    }
+  ]
+}

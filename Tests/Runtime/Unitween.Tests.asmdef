@@ -1,0 +1,19 @@
+{
+  "name": "Unitween.Tests",
+  "rootNamespace": "Unitween.Tests",
+  "references": [
+    "UniTask",
+    "Unitween",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ]
+}
