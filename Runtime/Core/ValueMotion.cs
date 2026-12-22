@@ -60,6 +60,34 @@ namespace Unitween
         }
     }
 
+    // Для частого числового канала не нужен дополнительный вызов делегата интерполяции.
+    internal sealed class FloatMotion : ValueMotion<float>
+    {
+        internal Func<float> Getter;
+        internal Action<float> Setter;
+
+        protected override float Read() => Getter();
+        protected override void Write(float value) => Setter(value);
+
+        protected override void Apply(float from, float to, bool events, bool enter)
+        {
+            if (!Captured)
+            {
+                Start = Getter();
+                Captured = true;
+            }
+            Setter(Start + (End - Start) * to);
+        }
+
+        protected override void Recycle()
+        {
+            Getter = null;
+            Setter = null;
+            Captured = false;
+            Pool<FloatMotion>.Return(this);
+        }
+    }
+
     internal sealed class DelegateMotion<T> : ValueMotion<T>
     {
         internal Func<T> Getter;

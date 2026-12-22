@@ -6,9 +6,31 @@ namespace Unitween
     public readonly partial struct Tween
     {
         /// <summary>Фиксированные начало и конец. Удобно для нормализованного прогресса.</summary>
-        public static Tween Float(float from, float to, float duration, Action<float> apply) =>
-            Value(from, to, duration, apply);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static Tween Float(float from, float to, float duration, Action<float> apply)
+        {
+            if (apply == null) throw new ArgumentNullException(nameof(apply));
+            var motion = Pool<FloatMotion>.Rent(duration);
+            motion.Setter = apply;
+            motion.Start = from;
+            motion.End = to;
+            motion.Captured = true;
+            return new Tween(motion);
+        }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static Tween To(Func<float> read, Action<float> write, float to, float duration)
+        {
+            if (read == null) throw new ArgumentNullException(nameof(read));
+            if (write == null) throw new ArgumentNullException(nameof(write));
+            var motion = Pool<FloatMotion>.Rent(duration);
+            motion.Getter = read;
+            motion.Setter = write;
+            motion.End = to;
+            return new Tween(motion);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Tween Value<T>(T from, T to, float duration, Action<T> apply,
             Func<T, T, float, T> interpolate = null)
         {
@@ -19,6 +41,7 @@ namespace Unitween
         }
 
         /// <summary>Начало считывается один раз при первом достижении твина, включая запуск в цепочке.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Tween To<T>(Func<T> read, Action<T> write, T to, float duration,
             Func<T, T, float, T> interpolate = null)
         {
@@ -65,6 +88,7 @@ namespace Unitween
         }
 
         /// <summary>Привязка свойства без захвата объекта в замыкание. Объект становится целью Kill.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Tween Bind<TTarget, T>(TTarget target, Func<TTarget, T> read, Action<TTarget, T> write,
             T to, float duration, Func<T, T, float, T> interpolate = null) where TTarget : class
         {

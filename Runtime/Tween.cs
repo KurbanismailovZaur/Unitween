@@ -12,6 +12,7 @@ namespace Unitween
         private readonly Motion _motion;
         internal readonly ulong Id;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal Tween(Motion motion)
         {
             _motion = motion;
@@ -46,6 +47,7 @@ namespace Unitween
             return node;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Tween SetEase(Ease ease, float overshoot = 1.70158f)
         {
             var node = Configure();
@@ -94,6 +96,7 @@ namespace Unitween
 
         public Tween SetUpdate(bool unscaled) => SetUpdate(TweenUpdate.Update, unscaled);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Tween SetUpdate(TweenUpdate update, bool unscaled = false)
         {
             if (Root is { } node)
@@ -178,6 +181,7 @@ namespace Unitween
         public UniTask WaitForStopAsync(CancelMode mode, CancellationToken cancellationToken = default) =>
             Observe(true, mode, cancellationToken);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private UniTask Observe(bool acceptKill, CancelMode mode, CancellationToken token)
         {
             var node = Node;

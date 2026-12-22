@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 
 namespace Unitween
@@ -32,6 +33,7 @@ namespace Unitween
         internal int LastCycle;
         internal float LastStart { get; private set; }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void Insert(float at, Tween tween)
         {
             var node = tween.Root;
@@ -44,6 +46,7 @@ namespace Unitween
             node.Parent = this;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void Add(float at, float length, Motion node, Action callback)
         {
             CheckSeconds(at, nameof(at));
@@ -51,11 +54,19 @@ namespace Unitween
             CheckSeconds(at + length, nameof(length));
 
             if (_count == _entries.Length) Array.Resize(ref _entries, _count * 2);
-            _hasMarkers |= callback != null || node?.OnStart != null || node?.OnComplete != null ||
-                node is TimelineMotion { _hasMarkers: true };
-            _nestedCycles |= node is TimelineMotion sub && (sub._nestedCycles || sub.Loops > 1);
-            _startsAtZero |= at == 0 && (callback != null || node is { Delay: 0f } &&
-                (node.OnStart != null || node is TimelineMotion { _startsAtZero: true }));
+            if (callback != null || node?.OnStart != null || node?.OnComplete != null)
+            {
+                _hasMarkers = true;
+                _startsAtZero |= at == 0 && (callback != null || node is { Delay: 0f, OnStart: not null } ||
+                    length == 0f && node?.OnComplete != null);
+            }
+            if (node is TimelineMotion nested)
+            {
+                _hasMarkers |= nested._hasMarkers;
+                _nestedCycles |= nested._nestedCycles || nested.Loops > 1;
+                _startsAtZero |= at == 0 && nested.Delay == 0 && nested._startsAtZero;
+            }
+
             int i = _count++;
             while (i > 0 && _entries[i - 1].At > at)
             {
@@ -353,7 +364,7 @@ namespace Unitween
                     bool complete = events && !reverse && child.OnComplete != null && b >= entry.End &&
                         (a < entry.End || start || enter);
                     if (events && a != b &&
-                        (reverse ? a > entry.End && b == entry.End : entry.At + child.Delay == b) &&
+                        (reverse ? a > entry.End && b == entry.End : current == child.Delay && (previous < child.Delay || crossed)) &&
                         Queue(new Pending { Child = child, Previous = previous, Complete = complete })) continue;
                     child.Sample(previous, current, events, start || enter);
                     if (complete && !Stopping && !SuppressCallbacks &&
@@ -368,13 +379,13 @@ namespace Unitween
         {
             if (time >= end) return child.Duration;
             if (time <= start) return 0f;
-            if (time == start + child.Delay) return child.Delay;
+            if (Mathf.Approximately(time, start + child.Delay)) return child.Delay;
             float local = time - start;
             if (child.Loops > 1 && child.Length > 0)
             {
                 float cycle = Mathf.Round((local - child.Delay) / child.Length);
                 float point = child.Delay + cycle * child.Length;
-                if (time == start + point) return point;
+                if (Mathf.Approximately(time, start + point)) return point;
             }
             return local;
         }

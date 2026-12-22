@@ -298,6 +298,39 @@ The entrance takes 0.3 s. The chime starts at 0.1 s. The last fade starts at 0.8
 
 A nested sequence is a valid child. Insert each finite child once, before it starts. Configure its easing and delay before insertion. Set update phase, speed, link and waits on the root. A child cannot belong to two timelines simultaneously.
 
+#### Nesting sequences in code
+
+A reward panel can contain any number of icons. Build a small sequence for each icon and insert it into the panel sequence. This works with just Unitween and UniTask, including projects without Timeline or Unity Sequences.
+
+```csharp
+private static Sequence Pop(Transform icon)
+{
+    var start = icon.localScale;
+    return Tween.Sequence()
+        .Append(icon.ScaleTo(start * 1.2f, 0.1f))
+        .Append(icon.ScaleTo(start, 0.15f));
+}
+
+private static async UniTask ShowRewardsAsync(
+    CanvasGroup panel, Transform[] icons, CancellationToken token)
+{
+    panel.interactable = false;
+    panel.alpha = 0f;
+    var show = Tween.Sequence()
+        .Append(panel.FadeTo(1f, 0.25f))
+        .SetLink(panel.gameObject)
+        .SetUpdate(true);
+
+    for (int i = 0; i < icons.Length; i++)
+        show.Insert(i * 0.08f, Pop(icons[i]));
+
+    await show.WaitAsync(token);
+    panel.interactable = true;
+}
+```
+
+For three icons the start times are 0, 0.08 and 0.16 s. Each animation lasts 0.25 s. Input becomes available at 0.41 s, after the last icon settles. To play one icon together with the fade, use `show.Join(Pop(icon))` immediately after adding the fade. Each call to `Pop` creates a new child.
+
 ### 3.2 Editing, seeking and skipping
 
 Keep a handle to a child if you want to move or remove it later. Before playback you can edit freely. After playback starts, pause and seek to zero first.

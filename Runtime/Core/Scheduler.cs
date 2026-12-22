@@ -59,6 +59,7 @@ namespace Unitween
             _registered = true;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static void Schedule(Motion motion, TweenUpdate update)
         {
             if ((uint)update >= (uint)Clocks.Length) throw new ArgumentOutOfRangeException(nameof(update));
@@ -86,6 +87,7 @@ namespace Unitween
             Count++;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void Remove(Motion motion)
         {
             int index = motion.Index;

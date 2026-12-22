@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 
 namespace Unitween
@@ -32,6 +33,7 @@ namespace Unitween
     {
         private static readonly Func<T, T, float, T> Default = Resolve();
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static Func<T, T, float, T> Get() => Default ??
             throw new NotSupportedException($"Provide an interpolator for {typeof(T).Name}.");
 

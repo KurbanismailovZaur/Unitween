@@ -449,6 +449,22 @@ namespace Unitween.Tests
         }
 
         [Test]
+        public void ZeroDurationCompletionPrecedesFirstCapture()
+        {
+            _sequence.Append(Tween.Delay(0, () => _x = 2)).Append(X(4));
+            Tween.ManualUpdate(.5f);
+            Assert.That(_x, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void ZeroDurationCompletionSeesParallelStart()
+        {
+            float seen = -1;
+            _sequence.Append(X(1)).Join(Tween.Delay(0, () => seen = _x)).Complete(true);
+            Assert.That(seen, Is.Zero);
+        }
+
+        [Test]
         public void ZeroDurationCallbackOnlySequence()
         {
             int count = 0;

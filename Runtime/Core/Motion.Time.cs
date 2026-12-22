@@ -106,7 +106,7 @@ namespace Unitween
             if (Loops > 0 && time >= Duration) return Loops;
             float t = (time - Delay) / Length;
             float nearest = Mathf.Round(t);
-            return time == Delay + nearest * Length ? nearest : t;
+            return Mathf.Approximately(time, Delay + nearest * Length) ? nearest : t;
         }
 
         protected int Cycle(float units, bool right)
